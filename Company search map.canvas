@@ -1,0 +1,34 @@
+{
+	"nodes":[
+		{"id":"g_ui","type":"group","x":-40,"y":900,"width":880,"height":360,"label":"Screen: src/components"},
+		{"id":"g_search","type":"group","x":-40,"y":180,"width":420,"height":680,"label":"Search logic: src/lib"},
+		{"id":"g_data","type":"group","x":-500,"y":180,"width":400,"height":360,"label":"Data (load once)"},
+		{"id":"user","type":"text","text":"**User**\nCA, lawyer or business owner","x":0,"y":0,"width":340,"height":110,"color":"6"},
+		{"id":"input","type":"text","text":"**Search box**\nTypes a name, old name or number","x":0,"y":220,"width":340,"height":110},
+		{"id":"csv","type":"text","text":"**companies.csv**\n600 made-up companies","x":-470,"y":220,"width":340,"height":110},
+		{"id":"load","type":"text","text":"**Load and clean once**\nPapa Parse, same cleaning rules as the query","x":-470,"y":400,"width":340,"height":110},
+		{"id":"filter","type":"text","text":"**Filters**\nState and status","x":0,"y":940,"width":340,"height":110},
+		{"id":"results","type":"text","text":"**Results**\nName, old name, number, state, status, year, capital\nHighlight what matched","x":0,"y":1110,"width":340,"height":120,"color":"5"},
+		{"id":"empty","type":"text","text":"**Other states**\nEmpty input, no match + what to try, very long input, loading error","x":460,"y":1110,"width":340,"height":120,"color":"2"},
+		{"id":"clean","type":"text","text":"**Clean the text**\nCase, punctuation, spaces, Pvt/Private, Ltd/Limited","x":0,"y":380,"width":340,"height":110},
+		{"id":"rank","type":"text","text":"**Rank**\nBest match type first","x":0,"y":720,"width":340,"height":110,"color":"4"},
+		{"id":"test","type":"text","text":"**Test**\nTypos, twins, old names, half a number, real phone","x":0,"y":1320,"width":340,"height":110,"color":"3"},
+		{"id":"deploy","type":"text","text":"**Deploy**\nGitHub to Vercel, live with PC off","x":0,"y":1480,"width":340,"height":110},
+		{"id":"submit","type":"text","text":"**Submit**\nLive link, repo, AI chats, video","x":0,"y":1640,"width":340,"height":110,"color":"1"},
+		{"id":"match","type":"text","text":"**Match**\nNumber, exact name, partial, fuzzy\nCurrent and old names","x":0,"y":540,"width":340,"height":110,"color":"4"}
+	],
+	"edges":[
+		{"id":"user-input","fromNode":"user","fromSide":"bottom","toNode":"input","toSide":"top"},
+		{"id":"input-clean","fromNode":"input","fromSide":"bottom","toNode":"clean","toSide":"top"},
+		{"id":"clean-match","fromNode":"clean","fromSide":"bottom","toNode":"match","toSide":"top"},
+		{"id":"match-rank","fromNode":"match","fromSide":"bottom","toNode":"rank","toSide":"top"},
+		{"id":"rank-filter","fromNode":"rank","fromSide":"bottom","toNode":"filter","toSide":"top"},
+		{"id":"filter-results","fromNode":"filter","fromSide":"bottom","toNode":"results","toSide":"top"},
+		{"id":"csv-load","fromNode":"csv","fromSide":"bottom","toNode":"load","toSide":"top"},
+		{"id":"results-test","fromNode":"results","fromSide":"bottom","toNode":"test","toSide":"top"},
+		{"id":"test-deploy","fromNode":"test","fromSide":"bottom","toNode":"deploy","toSide":"top"},
+		{"id":"deploy-submit","fromNode":"deploy","fromSide":"bottom","toNode":"submit","toSide":"top"},
+		{"id":"load-match","fromNode":"load","fromSide":"right","toNode":"match","toSide":"left"},
+		{"id":"filter-empty","fromNode":"filter","fromSide":"right","toNode":"empty","toSide":"top","label":"nothing matches"}
+	]
+}
