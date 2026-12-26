@@ -46,7 +46,6 @@ export default function ResultCard({
       ref={cardRef}
       className={`result-card${isSelected ? ' is-selected' : ''}`}
       onClick={onSelect}
-      aria-selected={isSelected}
     >
       <div className="result-header">
         <h2 className="company-name">

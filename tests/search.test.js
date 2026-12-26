@@ -207,3 +207,12 @@ test('negative fuzzy tests: short words and unrelated words do not match', () =>
   assert.equal(searchCompanies(companies, 'zebra').results.length, 0);
   assert.equal(searchCompanies(companies, 'quantum').results.length, 0);
 });
+
+test('empty query with zero-match filters preserves totalBeforeFilters > 0', () => {
+  const subset = companies.filter((c) => !(c.state === 'Delhi' && c.status === 'Strike Off'));
+  const res = searchCompanies(subset, '', { state: 'Delhi', status: 'Strike Off' });
+  assert.equal(res.isEmptyPrompt, false);
+  assert.equal(res.results.length, 0);
+  assert.equal(res.totalBeforeFilters, subset.length);
+  assert.ok(res.totalBeforeFilters > 0);
+});

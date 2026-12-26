@@ -130,4 +130,5 @@ npm run build
 - **Client-side scale:** Built for small datasets (hundreds to a few thousand rows). Scaling to millions of live entities would require a server-side search index.
 - **Single former name:** Each record stores at most one `old_name`, rather than a full multi-rename history.
 - **Combined spacing + heavy typos:** Handles spacing mistakes without typos (`Blue Peak`, `Bluepeakchemicals`) and word-level typos up to 2 edits, but not heavy phonetic rewrites or combined spacing + multi-character typos.
+- **Repeated query words:** Partial and fuzzy word matching checks each query word independently without consuming target word indices, so a repeated query like `"agro agro"` can match a company that only contains `"agro"` once.
 - **Zero-dependency custom search:** Uses custom Damerau-Levenshtein matching in `src/lib/` instead of an external library like `fuse.js` so the 8 ranking tiers stay strict and predictable.

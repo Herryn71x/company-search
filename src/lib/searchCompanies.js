@@ -291,7 +291,7 @@ export function searchCompanies(companies, rawQuery = '', filters = {}) {
       }))
       .sort(compareMatches);
 
-    return { results: filtered, totalBeforeFilters: filtered.length, isEmptyPrompt: false };
+    return { results: filtered, totalBeforeFilters: companies.length, isEmptyPrompt: false };
   }
 
   const cleanCin = normalizeCin(trimmed);

@@ -50,7 +50,7 @@ export default function EmptyState({
   if (hasFilters && totalBeforeFilters > 0) {
     return (
       <section className="empty-state" aria-live="polite">
-        <h2>No matching companies with these filters</h2>
+        <h2>No companies match these filters</h2>
         <p>
           {totalBeforeFilters} {totalBeforeFilters === 1 ? 'match exists' : 'matches exist'}
           {hasQuery ? ` for “${displayQuery}”` : ''} in other states or statuses.

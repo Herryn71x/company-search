@@ -43,6 +43,7 @@ export default function App() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [copiedCin, setCopiedCin] = useState('');
+  const [announcement, setAnnouncement] = useState('');
 
   const searchInputRef = useRef(null);
   const copyTimerRef = useRef(null);
@@ -94,30 +95,29 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  useEffect(() => {
-    writeUrlParams(query, selectedState, selectedStatus);
-  }, [query, selectedState, selectedStatus]);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    };
-  }, []);
-
   const states = useMemo(() => {
-    return [...new Set(companies.map((c) => c.state))].sort();
+    return [...new Set(companies.map((c) => c.state).filter(Boolean))].sort();
   }, [companies]);
 
   const statuses = useMemo(() => {
-    return [...new Set(companies.map((c) => c.status))].sort();
+    return [...new Set(companies.map((c) => c.status).filter(Boolean))].sort();
   }, [companies]);
+
+  const effectiveState =
+    companies.length === 0 || states.includes(selectedState) ? selectedState : '';
+  const effectiveStatus =
+    companies.length === 0 || statuses.includes(selectedStatus) ? selectedStatus : '';
+
+  useEffect(() => {
+    writeUrlParams(query, effectiveState, effectiveStatus);
+  }, [query, effectiveState, effectiveStatus]);
 
   const { results, totalBeforeFilters, isEmptyPrompt } = useMemo(() => {
     return searchCompanies(companies, query, {
-      state: selectedState,
-      status: selectedStatus,
+      state: effectiveState,
+      status: effectiveStatus,
     });
-  }, [companies, query, selectedState, selectedStatus]);
+  }, [companies, query, effectiveState, effectiveStatus]);
 
   const visibleResults = useMemo(() => {
     return results.slice(0, visibleCount);
@@ -148,11 +148,25 @@ export default function App() {
     setActiveIndex(-1);
   };
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   const handleCopyCin = useCallback(async (cin) => {
+    let copied = false;
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(cin);
-      } else {
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+
+    if (!copied) {
+      try {
         const el = document.createElement('textarea');
         el.value = cin;
         el.setAttribute('readonly', '');
@@ -160,26 +174,43 @@ export default function App() {
         el.style.left = '-9999px';
         document.body.appendChild(el);
         el.select();
-        document.execCommand('copy');
+        copied = document.execCommand('copy');
         document.body.removeChild(el);
+      } catch {
+        copied = false;
       }
+    }
+
+    if (copied) {
       setCopiedCin(cin);
+      setAnnouncement(`Copied CIN ${cin}`);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => setCopiedCin(''), 1500);
-    } catch {
-      // Ignore clipboard permission errors
     }
   }, []);
+
+  const selectIndex = useCallback(
+    (nextIndex) => {
+      setActiveIndex(nextIndex);
+      if (nextIndex >= 0 && visibleResults[nextIndex]) {
+        const { company } = visibleResults[nextIndex];
+        setAnnouncement(
+          `Selected ${company.name}, ${company.status}, ${company.state}`
+        );
+      }
+    },
+    [visibleResults]
+  );
 
   const handleSearchKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       if (visibleResults.length === 0) return;
       e.preventDefault();
-      setActiveIndex((prev) => Math.min(prev + 1, visibleResults.length - 1));
+      selectIndex(Math.min(activeIndex + 1, visibleResults.length - 1));
     } else if (e.key === 'ArrowUp') {
       if (visibleResults.length === 0) return;
       e.preventDefault();
-      setActiveIndex((prev) => Math.max(prev - 1, -1));
+      selectIndex(Math.max(activeIndex - 1, -1));
     } else if (e.key === 'Enter') {
       if (activeIndex >= 0 && visibleResults[activeIndex]) {
         e.preventDefault();
@@ -199,7 +230,7 @@ export default function App() {
     searchInputRef.current?.focus();
   };
 
-  const hasFilters = Boolean(selectedState || selectedStatus);
+  const hasFilters = Boolean(effectiveState || effectiveStatus);
   const remainingCount = Math.max(0, results.length - visibleResults.length);
 
   return (
@@ -226,8 +257,8 @@ export default function App() {
         <Filters
           states={states}
           statuses={statuses}
-          selectedState={selectedState}
-          selectedStatus={selectedStatus}
+          selectedState={effectiveState}
+          selectedStatus={effectiveStatus}
           onStateChange={handleStateChange}
           onStatusChange={handleStatusChange}
           onReset={handleClearFilters}
@@ -273,7 +304,11 @@ export default function App() {
             <span className="keyboard-hint"> · ↑↓ to select, Enter to copy CIN</span>
           </p>
 
-          <ul className="results-list" role="listbox" aria-label="Matching companies">
+          <p className="sr-only" aria-live="polite">
+            {announcement}
+          </p>
+
+          <ul className="results-list" aria-label="Matching companies">
             {visibleResults.map((item, idx) => (
               <ResultCard
                 key={item.company.company_number}
@@ -282,7 +317,7 @@ export default function App() {
                 isSelected={idx === activeIndex}
                 isCopied={copiedCin === item.company.company_number}
                 onCopy={handleCopyCin}
-                onSelect={() => setActiveIndex(idx)}
+                onSelect={() => selectIndex(idx)}
               />
             ))}
           </ul>
