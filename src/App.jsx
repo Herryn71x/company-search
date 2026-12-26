@@ -207,7 +207,7 @@ export default function App() {
       <header className="page-header">
         <h1>Company Search</h1>
         <p className="subtitle">
-          Find Indian companies by name, former name, or CIN.
+          600 sample Indian companies · name, former name, or CIN
         </p>
       </header>
 

@@ -12,11 +12,12 @@ const SearchBox = forwardRef(function SearchBox(
       <input
         ref={ref}
         id="company-search-input"
-        type="search"
+        type="text"
+        inputMode="search"
         value={query}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKeyDown}
-        placeholder="Search by company name, old name, or CIN…"
+        placeholder="Search company name, old name, or CIN…"
         autoComplete="off"
         spellCheck="false"
         aria-label="Search by company name, former name, or CIN"

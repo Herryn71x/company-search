@@ -1,7 +1,7 @@
 const EXAMPLES = [
   { query: '101233', label: 'Partial CIN' },
   { query: 'Everline Food Pvt Ltd', label: 'Old name' },
-  { query: 'Udayan Health Limited', label: 'Common name' },
+  { query: 'Udayan Health Limited', label: 'Incomplete name' },
   { query: 'Chandka Textile', label: 'Try a misspelling' },
   { query: 'BluePeek', label: 'Try a misspelling' },
 ];
@@ -24,7 +24,7 @@ export default function EmptyState({
     return (
       <section className="empty-state" aria-label="Search suggestions">
         <p>
-          Search by company name, former name, or at least 4 characters of a CIN.
+          Search 600 sample companies by name, former name, or at least 4 characters of a CIN.
         </p>
         <div className="examples-list">
           {EXAMPLES.map((ex) => (
