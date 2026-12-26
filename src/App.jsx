@@ -1,12 +1,301 @@
-import './App.css'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import './App.css';
+import EmptyState from './components/EmptyState.jsx';
+import Filters from './components/Filters.jsx';
+import ResultCard from './components/ResultCard.jsx';
+import SearchBox from './components/SearchBox.jsx';
+import { fetchCompanies } from './lib/loadCompanies.js';
+import { searchCompanies } from './lib/searchCompanies.js';
 
-function App() {
-  return (
-    <main style={{ maxWidth: 720, margin: '3rem auto', padding: '0 1rem', fontFamily: 'system-ui, sans-serif' }}>
-      <h1>Company Search</h1>
-      <p>Search Indian companies by name, former name, or CIN.</p>
-    </main>
-  )
+const PAGE_SIZE = 20;
+
+function readUrlParams() {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    q: params.get('q') ?? '',
+    state: params.get('state') ?? '',
+    status: params.get('status') ?? '',
+  };
 }
 
-export default App
+function writeUrlParams(q, state, status) {
+  const params = new URLSearchParams();
+  if (q.trim()) params.set('q', q.trim());
+  if (state) params.set('state', state);
+  if (status) params.set('status', status);
+
+  const search = params.toString();
+  const nextUrl = search ? `${window.location.pathname}?${search}` : window.location.pathname;
+  window.history.replaceState(null, '', nextUrl);
+}
+
+export default function App() {
+  const initial = useMemo(() => readUrlParams(), []);
+
+  const [companies, setCompanies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [query, setQuery] = useState(initial.q);
+  const [selectedState, setSelectedState] = useState(initial.state);
+  const [selectedStatus, setSelectedStatus] = useState(initial.status);
+
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [copiedCin, setCopiedCin] = useState('');
+
+  const searchInputRef = useRef(null);
+  const copyTimerRef = useRef(null);
+
+  const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchCompanies()
+      .then((data) => {
+        if (!cancelled) {
+          setCompanies(data);
+          setError('');
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Unable to load companies.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadToken]);
+
+  const handleRetry = () => {
+    setLoading(true);
+    setError('');
+    setReloadToken((n) => n + 1);
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readUrlParams();
+      setQuery(next.q);
+      setSelectedState(next.state);
+      setSelectedStatus(next.status);
+      setVisibleCount(PAGE_SIZE);
+      setActiveIndex(-1);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    writeUrlParams(query, selectedState, selectedStatus);
+  }, [query, selectedState, selectedStatus]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const states = useMemo(() => {
+    return [...new Set(companies.map((c) => c.state))].sort();
+  }, [companies]);
+
+  const statuses = useMemo(() => {
+    return [...new Set(companies.map((c) => c.status))].sort();
+  }, [companies]);
+
+  const { results, totalBeforeFilters, isEmptyPrompt } = useMemo(() => {
+    return searchCompanies(companies, query, {
+      state: selectedState,
+      status: selectedStatus,
+    });
+  }, [companies, query, selectedState, selectedStatus]);
+
+  const visibleResults = useMemo(() => {
+    return results.slice(0, visibleCount);
+  }, [results, visibleCount]);
+
+  const handleQueryChange = (nextQuery) => {
+    setQuery(nextQuery);
+    setVisibleCount(PAGE_SIZE);
+    setActiveIndex(-1);
+  };
+
+  const handleStateChange = (nextState) => {
+    setSelectedState(nextState);
+    setVisibleCount(PAGE_SIZE);
+    setActiveIndex(-1);
+  };
+
+  const handleStatusChange = (nextStatus) => {
+    setSelectedStatus(nextStatus);
+    setVisibleCount(PAGE_SIZE);
+    setActiveIndex(-1);
+  };
+
+  const handleClearFilters = () => {
+    setSelectedState('');
+    setSelectedStatus('');
+    setVisibleCount(PAGE_SIZE);
+    setActiveIndex(-1);
+  };
+
+  const handleCopyCin = useCallback(async (cin) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(cin);
+      } else {
+        const el = document.createElement('textarea');
+        el.value = cin;
+        el.setAttribute('readonly', '');
+        el.style.position = 'absolute';
+        el.style.left = '-9999px';
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+      }
+      setCopiedCin(cin);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedCin(''), 1500);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  }, []);
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === 'ArrowDown') {
+      if (visibleResults.length === 0) return;
+      e.preventDefault();
+      setActiveIndex((prev) => Math.min(prev + 1, visibleResults.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      if (visibleResults.length === 0) return;
+      e.preventDefault();
+      setActiveIndex((prev) => Math.max(prev - 1, -1));
+    } else if (e.key === 'Enter') {
+      if (activeIndex >= 0 && visibleResults[activeIndex]) {
+        e.preventDefault();
+        handleCopyCin(visibleResults[activeIndex].company.company_number);
+      }
+    } else if (e.key === 'Escape') {
+      if (activeIndex >= 0) {
+        setActiveIndex(-1);
+      } else if (query) {
+        handleQueryChange('');
+      }
+    }
+  };
+
+  const handleSelectExample = (exampleQuery) => {
+    handleQueryChange(exampleQuery);
+    searchInputRef.current?.focus();
+  };
+
+  const hasFilters = Boolean(selectedState || selectedStatus);
+  const remainingCount = Math.max(0, results.length - visibleResults.length);
+
+  return (
+    <main className="page">
+      <header className="page-header">
+        <h1>Company Search</h1>
+        <p className="subtitle">
+          Find Indian companies by name, former name, or CIN.
+        </p>
+      </header>
+
+      <section className="controls" aria-label="Search and filters">
+        <SearchBox
+          ref={searchInputRef}
+          query={query}
+          onChange={handleQueryChange}
+          onClear={() => {
+            handleQueryChange('');
+            searchInputRef.current?.focus();
+          }}
+          onKeyDown={handleSearchKeyDown}
+        />
+
+        <Filters
+          states={states}
+          statuses={statuses}
+          selectedState={selectedState}
+          selectedStatus={selectedStatus}
+          onStateChange={handleStateChange}
+          onStatusChange={handleStatusChange}
+          onReset={handleClearFilters}
+        />
+      </section>
+
+      {loading && (
+        <p className="status-message" role="status">
+          Loading companies…
+        </p>
+      )}
+
+      {!loading && error && (
+        <div className="error-box" role="alert">
+          <p>{error}</p>
+          <button type="button" className="reset-btn" onClick={handleRetry}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && results.length === 0 && (
+        <EmptyState
+          isEmptyPrompt={isEmptyPrompt}
+          query={query}
+          totalBeforeFilters={totalBeforeFilters}
+          hasFilters={hasFilters}
+          onSelectExample={handleSelectExample}
+          onClearFilters={handleClearFilters}
+        />
+      )}
+
+      {!loading && !error && results.length > 0 && (
+        <section aria-label="Search results">
+          <p className="results-count" aria-live="polite">
+            {results.length > visibleResults.length
+              ? `Showing ${visibleResults.length} of ${results.length} results`
+              : `${results.length} ${results.length === 1 ? 'result' : 'results'}`}
+            <span className="keyboard-hint"> · ↑↓ to select, Enter to copy CIN</span>
+          </p>
+
+          <ul className="results-list" role="listbox" aria-label="Matching companies">
+            {visibleResults.map((item, idx) => (
+              <ResultCard
+                key={item.company.company_number}
+                item={item}
+                query={query}
+                isSelected={idx === activeIndex}
+                isCopied={copiedCin === item.company.company_number}
+                onCopy={handleCopyCin}
+                onSelect={() => setActiveIndex(idx)}
+              />
+            ))}
+          </ul>
+
+          {remainingCount > 0 && (
+            <div className="show-more-wrap">
+              <button
+                type="button"
+                className="show-more-btn"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+              >
+                Show More ({remainingCount} remaining)
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+    </main>
+  );
+}
