@@ -207,7 +207,7 @@ export default function App() {
       <header className="page-header">
         <h1>Company Search</h1>
         <p className="subtitle">
-          600 sample Indian companies · name, former name, or CIN
+          600 sample companies · name, old name or CIN
         </p>
       </header>
 
@@ -256,6 +256,10 @@ export default function App() {
           totalBeforeFilters={totalBeforeFilters}
           hasFilters={hasFilters}
           onSelectExample={handleSelectExample}
+          onClearSearch={() => {
+            handleQueryChange('');
+            searchInputRef.current?.focus();
+          }}
           onClearFilters={handleClearFilters}
         />
       )}

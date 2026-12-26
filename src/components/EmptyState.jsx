@@ -18,13 +18,14 @@ export default function EmptyState({
   totalBeforeFilters,
   hasFilters,
   onSelectExample,
+  onClearSearch,
   onClearFilters,
 }) {
   if (isEmptyPrompt) {
     return (
       <section className="empty-state" aria-label="Search suggestions">
         <p>
-          Search 600 sample companies by name, former name, or at least 4 characters of a CIN.
+          Search by company name, former name, or at least 4 characters of a CIN.
         </p>
         <div className="examples-list">
           {EXAMPLES.map((ex) => (
@@ -44,6 +45,7 @@ export default function EmptyState({
   }
 
   const displayQuery = truncateQuery(query);
+  const hasQuery = Boolean(displayQuery);
 
   if (hasFilters && totalBeforeFilters > 0) {
     return (
@@ -51,11 +53,26 @@ export default function EmptyState({
         <h2>No matching companies with these filters</h2>
         <p>
           {totalBeforeFilters} {totalBeforeFilters === 1 ? 'match exists' : 'matches exist'}
-          {displayQuery ? ` for “${displayQuery}”` : ''} in other states or statuses.
+          {hasQuery ? ` for “${displayQuery}”` : ''} in other states or statuses.
         </p>
-        <button type="button" className="reset-btn" onClick={onClearFilters}>
-          Clear filters
-        </button>
+        <div className="empty-actions">
+          <button type="button" className="reset-btn" onClick={onClearFilters}>
+            Clear filters
+          </button>
+          {hasQuery && (
+            <button type="button" className="reset-btn" onClick={onClearSearch}>
+              Clear search
+            </button>
+          )}
+          <button
+            type="button"
+            className="example-chip"
+            onClick={() => onSelectExample('101233')}
+          >
+            <span className="example-query">Try 101233</span>
+            <span className="example-label">Working example</span>
+          </button>
+        </div>
       </section>
     );
   }
@@ -64,13 +81,33 @@ export default function EmptyState({
     <section className="empty-state" aria-live="polite">
       <h2>No companies found</h2>
       <p>
-        No matches{displayQuery ? ` for “${displayQuery}”` : ''}.
+        No matches{hasQuery ? ` for “${displayQuery}”` : ''}.
       </p>
       <ul className="next-steps">
         <li>Check spelling or try fewer words (e.g. drop “Private Limited”).</li>
         <li>Try the last 6 digits of the CIN (e.g. 101233).</li>
         <li>Search by a former company name if it was renamed.</li>
       </ul>
+      <div className="empty-actions">
+        {hasQuery && (
+          <button type="button" className="reset-btn" onClick={onClearSearch}>
+            Clear search
+          </button>
+        )}
+        {hasFilters && (
+          <button type="button" className="reset-btn" onClick={onClearFilters}>
+            Clear filters
+          </button>
+        )}
+        <button
+          type="button"
+          className="example-chip"
+          onClick={() => onSelectExample('Everline Food Pvt Ltd')}
+        >
+          <span className="example-query">Try Everline Food Pvt Ltd</span>
+          <span className="example-label">Working example</span>
+        </button>
+      </div>
     </section>
   );
 }

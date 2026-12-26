@@ -153,7 +153,7 @@ button:focus-visible {
 .result-card {
   border: 1px solid #e2e8f0;
   border-radius: 10px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   background: #ffffff;
   overflow-wrap: anywhere;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
@@ -169,8 +169,8 @@ button:focus-visible {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: 6px;
+  margin-bottom: 4px;
 }
 
 .company-name {
@@ -223,8 +223,8 @@ button:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-bottom: 8px;
-  font-size: 0.85rem;
+  margin-bottom: 4px;
+  font-size: 0.825rem;
 }
 
 .reason-badge {
@@ -252,10 +252,10 @@ button:focus-visible {
 .meta-details {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 0.875rem;
+  gap: 2px 12px;
+  font-size: 0.84rem;
   color: #334155;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .cin-row {
@@ -263,8 +263,8 @@ button:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-top: 8px;
+  gap: 6px;
+  padding-top: 6px;
   border-top: 1px solid #f1f5f9;
 }
 
@@ -292,9 +292,10 @@ button:focus-visible {
 }
 
 .copy-btn {
-  padding: 8px 14px;
-  font-size: 0.85rem;
-  min-width: 68px;
+  padding: 0 11px;
+  font-size: 0.8rem;
+  min-width: 56px;
+  min-height: 44px;
 }
 
 .copy-btn.is-copied {
@@ -370,10 +371,16 @@ button:focus-visible {
 }
 
 .next-steps {
-  margin: 0;
+  margin: 0 0 12px;
   padding-left: 18px;
   color: #475569;
   font-size: 0.9rem;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .next-steps li + li {
