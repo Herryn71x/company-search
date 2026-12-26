@@ -26,7 +26,11 @@ function writeUrlParams(q, state, status) {
 
   const search = params.toString();
   const nextUrl = search ? `${window.location.pathname}?${search}` : window.location.pathname;
-  window.history.replaceState(null, '', nextUrl);
+  try {
+    window.history.replaceState(null, '', nextUrl);
+  } catch {
+    // Ignore history errors in restricted contexts (e.g. sandboxed iframes)
+  }
 }
 
 export default function App() {
